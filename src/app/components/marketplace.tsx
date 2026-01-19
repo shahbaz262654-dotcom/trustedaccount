@@ -32,11 +32,10 @@ interface Account {
 }
 
 interface MarketplaceProps {
-  onViewAccount: (accountId: string) => void;
   accounts: Account[];
 }
 
-export function Marketplace({ onViewAccount, accounts }: MarketplaceProps) {
+export function Marketplace({ accounts }: MarketplaceProps) {
   const [showFilters, setShowFilters] = useState(true);
 
   // Extract unique platforms and types ensuring string type safely
@@ -104,7 +103,6 @@ export function Marketplace({ onViewAccount, accounts }: MarketplaceProps) {
               <AccountCard
                 key={account.id}
                 account={account}
-                onViewDetails={() => onViewAccount(account.id)}
               />
             ))}
           </div>

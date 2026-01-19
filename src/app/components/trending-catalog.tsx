@@ -1,6 +1,7 @@
 import { TrendingUp, Calendar, Mail, ShoppingCart, Sparkles } from "lucide-react";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
+import { Link } from "react-router-dom";
 
 interface Account {
   id: string;
@@ -18,11 +19,10 @@ interface Account {
 }
 
 interface TrendingCatalogProps {
-  onViewAccount: (accountId: string) => void;
   accounts: Account[];
 }
 
-export function TrendingCatalog({ onViewAccount, accounts }: TrendingCatalogProps) {
+export function TrendingCatalog({ accounts }: TrendingCatalogProps) {
   return (
     <section className="border-b border-white/5 bg-gradient-to-b from-[#0a0a0a] to-black py-20">
       <div className="container mx-auto px-6">
@@ -76,10 +76,10 @@ export function TrendingCatalog({ onViewAccount, accounts }: TrendingCatalogProp
                         account.badge === "Premium"
                           ? "border-amber-500/30 bg-amber-500/10 text-amber-400"
                           : account.badge === "Hot"
-                          ? "border-red-500/30 bg-red-500/10 text-red-400"
-                          : account.badge === "Best Value"
-                          ? "border-green-500/30 bg-green-500/10 text-green-400"
-                          : "border-blue-500/30 bg-blue-500/10 text-blue-400"
+                            ? "border-red-500/30 bg-red-500/10 text-red-400"
+                            : account.badge === "Best Value"
+                              ? "border-green-500/30 bg-green-500/10 text-green-400"
+                              : "border-blue-500/30 bg-blue-500/10 text-blue-400"
                       }
                     >
                       {account.badge}
@@ -117,11 +117,10 @@ export function TrendingCatalog({ onViewAccount, accounts }: TrendingCatalogProp
                       <span className="text-sm">History</span>
                     </div>
                     <div
-                      className={`text-sm font-semibold ${
-                        account.orderHistory === "Fresh Account"
+                      className={`text-sm font-semibold ${account.orderHistory === "Fresh Account"
                           ? "text-blue-400"
                           : "text-amber-400"
-                      }`}
+                        }`}
                     >
                       {account.orderHistory}
                     </div>
@@ -144,13 +143,14 @@ export function TrendingCatalog({ onViewAccount, accounts }: TrendingCatalogProp
                     </div>
                     <div className="text-xs text-gray-500">One-time payment</div>
                   </div>
-                  <Button
-                    size="sm"
-                    onClick={() => onViewAccount(account.id)}
-                    className="bg-emerald-500 text-black hover:bg-emerald-400"
-                  >
-                    View Details
-                  </Button>
+                  <Link to={`/account/${account.id}`}>
+                    <Button
+                      size="sm"
+                      className="bg-emerald-500 text-black hover:bg-emerald-400"
+                    >
+                      View Details
+                    </Button>
+                  </Link>
                 </div>
               </div>
 
@@ -162,15 +162,16 @@ export function TrendingCatalog({ onViewAccount, accounts }: TrendingCatalogProp
 
         {/* View All Button */}
         <div className="mt-12 text-center">
-          <Button
-            size="lg"
-            variant="outline"
-            className="border-white/20 bg-white/5 text-white hover:bg-white/10"
-            onClick={() => onViewAccount("marketplace")}
-          >
-            View All Accounts
-            <TrendingUp className="ml-2 h-4 w-4" />
-          </Button>
+          <Link to="/marketplace">
+            <Button
+              size="lg"
+              variant="outline"
+              className="border-white/20 bg-white/5 text-white hover:bg-white/10"
+            >
+              View All Accounts
+              <TrendingUp className="ml-2 h-4 w-4" />
+            </Button>
+          </Link>
         </div>
       </div>
     </section>

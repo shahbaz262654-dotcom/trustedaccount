@@ -1,6 +1,7 @@
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { ShoppingBag, ArrowRight } from "lucide-react";
+import { Link } from "react-router-dom";
 
 interface Account {
   id: string;
@@ -18,7 +19,6 @@ interface Account {
 
 interface AccountCardProps {
   account: Account;
-  onViewDetails: () => void;
 }
 
 const platformIcons: Record<string, string> = {
@@ -37,7 +37,7 @@ const platformColors: Record<string, string> = {
   "etsy": "from-orange-400 to-red-500",
 };
 
-export function AccountCard({ account, onViewDetails }: AccountCardProps) {
+export function AccountCard({ account }: AccountCardProps) {
   const healthStatus = account.healthStatus || "Excellent";
   const healthColor =
     healthStatus === "Excellent"
@@ -114,14 +114,15 @@ export function AccountCard({ account, onViewDetails }: AccountCardProps) {
             <div className="text-2xl font-bold text-white">${account.price.toLocaleString()}</div>
             <div className="text-xs text-gray-500">One-time payment</div>
           </div>
-          <Button
-            size="sm"
-            onClick={onViewDetails}
-            className="group/btn bg-emerald-500 text-black hover:bg-emerald-400"
-          >
-            View Details
-            <ArrowRight className="ml-1.5 h-3.5 w-3.5 transition-transform group-hover/btn:translate-x-0.5" />
-          </Button>
+          <Link to={`/account/${account.id}`}>
+            <Button
+              size="sm"
+              className="group/btn bg-emerald-500 text-black hover:bg-emerald-400"
+            >
+              View Details
+              <ArrowRight className="ml-1.5 h-3.5 w-3.5 transition-transform group-hover/btn:translate-x-0.5" />
+            </Button>
+          </Link>
         </div>
       </div>
 

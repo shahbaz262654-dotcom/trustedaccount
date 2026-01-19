@@ -1,44 +1,89 @@
-import { ArrowLeft, ShieldCheck, Mail, Phone, AlertCircle, Lock } from "lucide-react";
+import { ArrowLeft, ShieldCheck, Mail, Phone, AlertCircle, Lock, Loader2 } from "lucide-react";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
 import { Separator } from "./ui/separator";
+import { Link, useParams } from "react-router-dom";
+import { doc, getDoc } from "firebase/firestore";
+import { httpsCallable } from "firebase/functions";
+import { db, functions } from "../../lib/firebase";
+import { useEffect, useState } from "react";
 
-interface AccountDetailProps {
-  accountId: string;
-  onBack: () => void;
-}
+export function AccountDetail() {
+  const { id } = useParams<{ id: string }>();
+  const [account, setAccount] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [processingPayment, setProcessingPayment] = useState(false);
 
-export function AccountDetail({ accountId, onBack }: AccountDetailProps) {
-  // Mock account data - in real app would fetch based on accountId
-  const account = {
-    platform: "Amazon Seller Central",
-    platformType: "amazon-seller",
-    accountAge: "2 Years 4 Months",
-    country: "United States",
-    accountType: "Business",
-    healthStatus: "Excellent",
-    previousActivity: true,
-    price: 2499,
-    badge: "Premium",
-    riskLevel: "Low",
-    previousSuspensions: "None",
-    emailIncluded: true,
-    phoneIncluded: true,
-    createdDate: "August 2023",
+  const handlePurchase = async () => {
+    if (!account) return;
+    setProcessingPayment(true);
+    try {
+      const createPayment = httpsCallable(functions, 'createPayment');
+      const response = await createPayment({ accountId: account.id });
+      const { mockUrl, message } = response.data as any;
+
+      // In production, this would redirect to the real payment URL
+      console.log("Payment initiated:", message);
+      if (mockUrl) {
+        window.open(mockUrl, "_blank");
+      }
+      alert(`Demo: Payment link generated for ${account.platform}. \nRedirecting to provider...`);
+
+    } catch (error) {
+      console.error("Payment failed:", error);
+      alert("Failed to initiate payment. Please try again.");
+    } finally {
+      setProcessingPayment(false);
+    }
   };
+
+  useEffect(() => {
+    const fetchAccount = async () => {
+      if (!id) return;
+      try {
+        // Try to find in both collections
+        let docRef = doc(db, "trendingAccounts", id);
+        let docSnap = await getDoc(docRef);
+
+        if (!docSnap.exists()) {
+          docRef = doc(db, "marketplaceAccounts", id);
+          docSnap = await getDoc(docRef);
+        }
+
+        if (docSnap.exists()) {
+          setAccount({ id: docSnap.id, ...docSnap.data() });
+        }
+      } catch (error) {
+        console.error("Error fetching account:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchAccount();
+  }, [id]);
+
+  if (loading) {
+    return <div className="min-h-screen py-12 px-6 text-white">Loading...</div>;
+  }
+
+  if (!account) {
+    return <div className="min-h-screen py-12 px-6 text-white bg-[#0a0a0a]">Account not found.</div>;
+  }
 
   return (
     <section className="min-h-screen bg-[#0a0a0a] py-12">
       <div className="container mx-auto max-w-5xl px-6">
         {/* Back Button */}
-        <Button
-          variant="ghost"
-          onClick={onBack}
-          className="mb-6 text-gray-400 hover:text-white"
-        >
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Back to Marketplace
-        </Button>
+        <Link to="/marketplace">
+          <Button
+            variant="ghost"
+            className="mb-6 text-gray-400 hover:text-white"
+          >
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Back to Marketplace
+          </Button>
+        </Link>
 
         {/* Main Content */}
         <div className="grid gap-8 lg:grid-cols-[1fr_400px]">
@@ -162,10 +207,16 @@ export function AccountDetail({ accountId, onBack }: AccountDetailProps) {
 
               <Button
                 size="lg"
-                className="mb-4 w-full bg-emerald-500 text-black hover:bg-emerald-400"
+                onClick={handlePurchase}
+                disabled={processingPayment}
+                className="mb-4 w-full bg-emerald-500 text-black hover:bg-emerald-400 disabled:opacity-50"
               >
-                <Lock className="mr-2 h-4 w-4" />
-                Buy with Escrow
+                {processingPayment ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <Lock className="mr-2 h-4 w-4" />
+                )}
+                {processingPayment ? "Processing..." : "Buy with Escrow"}
               </Button>
 
               <Separator className="my-6 bg-white/10" />

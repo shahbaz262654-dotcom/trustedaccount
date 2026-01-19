@@ -1,12 +1,9 @@
 import { ArrowRight, ShieldCheck } from "lucide-react";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
+import { Link } from "react-router-dom";
 
-interface HeroSectionProps {
-  onBrowseClick: () => void;
-}
-
-export function HeroSection({ onBrowseClick }: HeroSectionProps) {
+export function HeroSection() {
   return (
     <section className="relative overflow-hidden border-b border-white/5 bg-gradient-to-b from-black via-[#0a0a0a] to-[#0a0a0a]">
       {/* Background Effects */}
@@ -41,14 +38,15 @@ export function HeroSection({ onBrowseClick }: HeroSectionProps) {
 
           {/* CTA Buttons */}
           <div className="flex flex-col gap-3 sm:flex-row">
-            <Button
-              size="lg"
-              onClick={onBrowseClick}
-              className="group bg-emerald-500 text-black hover:bg-emerald-400"
-            >
-              Browse Accounts
-              <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
-            </Button>
+            <Link to="/marketplace">
+              <Button
+                size="lg"
+                className="group w-full sm:w-auto bg-emerald-500 text-black hover:bg-emerald-400"
+              >
+                Browse Accounts
+                <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
+              </Button>
+            </Link>
             <Button
               size="lg"
               variant="outline"
@@ -90,7 +88,7 @@ export function HeroSection({ onBrowseClick }: HeroSectionProps) {
               <div className="flex items-center gap-4">
                 <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-yellow-600">
                   <svg className="h-8 w-8 text-white" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/>
+                    <path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z" />
                   </svg>
                 </div>
                 <div>

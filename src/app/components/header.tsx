@@ -1,18 +1,17 @@
 import { Shield, User, Menu, Settings } from "lucide-react";
 import { Button } from "./ui/button";
+import { Link, useLocation } from "react-router-dom";
 
-interface HeaderProps {
-  onNavigate: (page: "home" | "marketplace" | "dashboard" | "admin-login") => void;
-  currentPage: string;
-}
+export function Header() {
+  const location = useLocation();
+  const currentPage = location.pathname;
 
-export function Header({ onNavigate, currentPage }: HeaderProps) {
   return (
     <header className="sticky top-0 z-50 border-b border-white/10 bg-black/80 backdrop-blur-xl">
       <div className="container mx-auto flex h-16 items-center justify-between px-6">
         {/* Logo */}
-        <button 
-          onClick={() => onNavigate("home")}
+        <Link
+          to="/"
           className="flex items-center gap-2 transition-opacity hover:opacity-80"
         >
           <Shield className="h-7 w-7 text-emerald-400" />
@@ -20,18 +19,17 @@ export function Header({ onNavigate, currentPage }: HeaderProps) {
             <span className="font-semibold text-white">Trusted</span>
             <span className="text-emerald-400">Accounts</span>
           </span>
-        </button>
+        </Link>
 
         {/* Navigation */}
         <nav className="hidden items-center gap-8 md:flex">
-          <button
-            onClick={() => onNavigate("marketplace")}
-            className={`transition-colors ${
-              currentPage === "marketplace" ? "text-emerald-400" : "text-gray-400 hover:text-white"
-            }`}
+          <Link
+            to="/marketplace"
+            className={`transition-colors ${currentPage === "/marketplace" ? "text-emerald-400" : "text-gray-400 hover:text-white"
+              }`}
           >
             Marketplace
-          </button>
+          </Link>
           <button className="text-gray-400 transition-colors hover:text-white">
             How It Works
           </button>
@@ -42,27 +40,29 @@ export function Header({ onNavigate, currentPage }: HeaderProps) {
 
         {/* Actions */}
         <div className="flex items-center gap-3">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => onNavigate("dashboard")}
-            className="text-gray-300 hover:text-white"
-          >
-            <User className="h-4 w-4" />
-            <span className="hidden sm:inline">Dashboard</span>
-          </Button>
+          <Link to="/dashboard">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-gray-300 hover:text-white"
+            >
+              <User className="h-4 w-4" />
+              <span className="hidden sm:inline">Dashboard</span>
+            </Button>
+          </Link>
           <Button className="md:hidden" variant="ghost" size="sm">
             <Menu className="h-5 w-5" />
           </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => onNavigate("admin-login")}
-            className="text-gray-300 hover:text-white"
-          >
-            <Settings className="h-4 w-4" />
-            <span className="hidden sm:inline">Admin</span>
-          </Button>
+          <Link to="/admin-login">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-gray-300 hover:text-white"
+            >
+              <Settings className="h-4 w-4" />
+              <span className="hidden sm:inline">Admin</span>
+            </Button>
+          </Link>
         </div>
       </div>
     </header>

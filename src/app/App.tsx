@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { Header } from "./components/header";
 import { HeroSection } from "./components/hero-section";
 import { TrustBar } from "./components/trust-bar";
@@ -34,9 +35,15 @@ interface Account {
   trending?: boolean;
 }
 
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+}
+
 export default function App() {
-  const [currentPage, setCurrentPage] = useState<"home" | "marketplace" | "account-detail" | "dashboard" | "admin-login" | "admin-panel">("home");
-  const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null);
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
   const [user, setUser] = useState<any>(null);
 
@@ -50,12 +57,10 @@ export default function App() {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
       setIsAdminAuthenticated(!!currentUser);
-      if (!currentUser && currentPage === "admin-panel") {
-        setCurrentPage("admin-login");
-      }
+      setLoading(false); // Auth is ready, let the app proceed
     });
     return () => unsubscribe();
-  }, [currentPage]);
+  }, []);
 
   // Firestore listeners
   useEffect(() => {
@@ -63,6 +68,8 @@ export default function App() {
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const accounts = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Account));
       setTrendingAccounts(accounts);
+    }, (error) => {
+      console.error("Error fetching trending accounts:", error);
     });
     return () => unsubscribe();
   }, []);
@@ -72,87 +79,70 @@ export default function App() {
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const accounts = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Account));
       setMarketplaceAccounts(accounts);
-      setLoading(false);
+    }, (error) => {
+      console.error("Error fetching marketplace accounts:", error);
     });
     return () => unsubscribe();
   }, []);
 
-  const handleViewAccount = (accountId: string) => {
-    if (accountId === "marketplace") {
-      setCurrentPage("marketplace");
-      return;
-    }
-    setSelectedAccountId(accountId);
-    setCurrentPage("account-detail");
-  };
-
-  const handleBackToMarketplace = () => {
-    setCurrentPage("marketplace");
-    setSelectedAccountId(null);
-  };
-
-  const handleAdminLogin = () => {
-    // Auth state listener will handle the redirect/state update
-    setCurrentPage("admin-panel");
-  };
-
   const handleAdminLogout = async () => {
     await signOut(auth);
-    setCurrentPage("home");
     setIsAdminAuthenticated(false);
   };
 
-  if (loading && currentPage === "home") {
-    // Optional: Add a loading spinner here if desired
+  if (loading) {
+    return <div className="min-h-screen bg-[#0a0a0a] text-white flex items-center justify-center">Loading...</div>;
   }
 
   return (
-    <div className="dark min-h-screen bg-[#0a0a0a] text-white">
-      {currentPage !== "admin-login" && currentPage !== "admin-panel" && (
-        <Header onNavigate={setCurrentPage} currentPage={currentPage} />
-      )}
+    <Router>
+      <ScrollToTop />
+      <div className="dark min-h-screen bg-[#0a0a0a] text-white">
+        <Routes>
+          {/* Admin Routes */}
+          <Route path="/admin-login" element={
+            isAdminAuthenticated ? <Navigate to="/admin" /> : <AdminLogin onLogin={() => { }} />
+          } />
+          <Route path="/admin" element={
+            isAdminAuthenticated ? (
+              <AdminPanel
+                trendingAccounts={trendingAccounts}
+                marketplaceAccounts={marketplaceAccounts}
+                onUpdateTrending={() => { }}
+                onUpdateMarketplace={() => { }}
+                onLogout={handleAdminLogout}
+                onViewSite={() => { }} // Navigation handled inside component via Link/navigate
+              />
+            ) : (
+              <Navigate to="/admin-login" />
+            )
+          } />
 
-      {currentPage === "home" && (
-        <>
-          <HeroSection onBrowseClick={() => setCurrentPage("marketplace")} />
-          <TrustBar />
-          <TrendingCatalog onViewAccount={handleViewAccount} accounts={trendingAccounts} />
-          <HowItWorks />
-        </>
-      )}
-
-      {currentPage === "marketplace" && (
-        <Marketplace onViewAccount={handleViewAccount} accounts={marketplaceAccounts} />
-      )}
-
-      {currentPage === "account-detail" && selectedAccountId && (
-        <AccountDetail accountId={selectedAccountId} onBack={handleBackToMarketplace} />
-      )}
-
-      {currentPage === "dashboard" && (
-        <Dashboard />
-      )}
-
-      {currentPage === "admin-login" && (
-        <AdminLogin onLogin={handleAdminLogin} />
-      )}
-
-      {currentPage === "admin-panel" && (
-        <AdminPanel
-          trendingAccounts={trendingAccounts}
-          marketplaceAccounts={marketplaceAccounts}
-          onUpdateTrending={() => { }} // No longer needed as Firestore handles real-time updates
-          onUpdateMarketplace={() => { }} // No longer needed
-          onLogout={handleAdminLogout}
-        />
-      )}
-
-      {currentPage !== "admin-login" && currentPage !== "admin-panel" && (
-        <>
-          <Footer />
-          <LiveChat />
-        </>
-      )}
-    </div>
+          {/* Public Routes */}
+          <Route path="*" element={
+            <>
+              <Header />
+              <Routes>
+                <Route path="/" element={
+                  <>
+                    <HeroSection />
+                    <TrustBar />
+                    <TrendingCatalog onViewAccount={() => { }} accounts={trendingAccounts} />
+                    <HowItWorks />
+                  </>
+                } />
+                <Route path="/marketplace" element={
+                  <Marketplace onViewAccount={() => { }} accounts={marketplaceAccounts} />
+                } />
+                <Route path="/account/:id" element={<AccountDetail />} />
+                <Route path="/dashboard" element={<Dashboard />} />
+              </Routes>
+              <Footer />
+              <LiveChat />
+            </>
+          } />
+        </Routes>
+      </div>
+    </Router>
   );
 }

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Shield,
   Plus,
@@ -9,11 +10,16 @@ import {
   LogOut,
   Search,
   Star,
+  Database,
+  ExternalLink,
 } from "lucide-react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Badge } from "./ui/badge";
 import { AdminAccountForm } from "./admin-account-form";
+import { seedDatabase } from "../../lib/seed";
+import { db } from "../../lib/firebase";
+import { collection, addDoc, updateDoc, deleteDoc, doc } from "firebase/firestore";
 
 interface Account {
   id: string;
@@ -30,14 +36,11 @@ interface Account {
   description?: string;
 }
 
-import { db } from "../../lib/firebase";
-import { collection, addDoc, updateDoc, deleteDoc, doc } from "firebase/firestore";
-
 interface AdminPanelProps {
   trendingAccounts: Account[];
   marketplaceAccounts: Account[];
-  onUpdateTrending: (accounts: Account[]) => void; // Keeping for now to avoid breaking prop interface, but unused
-  onUpdateMarketplace: (accounts: Account[]) => void; // Unused
+  onUpdateTrending: (accounts: Account[]) => void;
+  onUpdateMarketplace: (accounts: Account[]) => void;
   onLogout: () => void;
 }
 
@@ -48,6 +51,7 @@ export function AdminPanel({
   onUpdateMarketplace,
   onLogout,
 }: AdminPanelProps) {
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<"trending" | "marketplace">("trending");
   const [showForm, setShowForm] = useState(false);
   const [editingAccount, setEditingAccount] = useState<Account | undefined>();
@@ -93,26 +97,24 @@ export function AdminPanel({
     }
   };
 
-  const handleAddNew = () => {
-    const newAccountTemplate: Account = {
-      id: "", // Will be assigned by Firestore or ignored on add
-      platform: "",
-      platformType: "amazon-buyer",
-      createdDate: "",
-      ageInMonths: 0,
-      emailIncluded: true,
-      orderHistory: "",
-      price: 0,
-      rating: 5,
-      verified: true,
-      featured: false,
-    };
-    setEditingAccount(undefined);
-    // We pass undefined to form to indicate NEW mode, logic inside form handles defaults
-    // But AdminAccountForm logic uses the passed 'account' prop to init state.
-    // If we pass undefined, it creates a new state.
+  const handleEditAccount = (account: Account) => {
+    setEditingAccount(account);
     setShowForm(true);
   };
+
+  const handleAddNew = () => {
+    setEditingAccount(undefined);
+    setShowForm(true);
+  };
+
+  const handleLogout = () => {
+    onLogout();
+    navigate("/");
+  };
+
+  // ...
+
+  // Handlers ...
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#0a0a0a] via-black to-[#0a0a0a]">
@@ -121,6 +123,7 @@ export function AdminPanel({
         <div className="container mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
+              {/* ... Logo ... */}
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-500 to-blue-600">
                 <Shield className="h-6 w-6 text-white" />
               </div>
@@ -129,14 +132,24 @@ export function AdminPanel({
                 <p className="text-sm text-gray-400">Manage your marketplace</p>
               </div>
             </div>
-            <Button
-              onClick={onLogout}
-              variant="outline"
-              className="border-white/10 bg-white/5 text-white hover:bg-white/10"
-            >
-              <LogOut className="mr-2 h-4 w-4" />
-              Logout
-            </Button>
+            <div className="flex gap-3">
+              <Button
+                onClick={() => navigate("/")}
+                variant="outline"
+                className="border-white/10 bg-white/5 text-white hover:bg-white/10"
+              >
+                <ExternalLink className="mr-2 h-4 w-4" />
+                View Live Site
+              </Button>
+              <Button
+                onClick={handleLogout}
+                variant="outline"
+                className="border-white/10 bg-white/5 text-white hover:bg-white/10"
+              >
+                <LogOut className="mr-2 h-4 w-4" />
+                Logout
+              </Button>
+            </div>
           </div>
         </div>
       </header>
@@ -189,8 +202,8 @@ export function AdminPanel({
           <button
             onClick={() => setActiveTab("trending")}
             className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-3 transition-all ${activeTab === "trending"
-                ? "bg-emerald-500 text-white"
-                : "text-gray-400 hover:text-white"
+              ? "bg-emerald-500 text-white"
+              : "text-gray-400 hover:text-white"
               }`}
           >
             <TrendingUp className="h-5 w-5" />
@@ -199,8 +212,8 @@ export function AdminPanel({
           <button
             onClick={() => setActiveTab("marketplace")}
             className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-3 transition-all ${activeTab === "marketplace"
-                ? "bg-blue-500 text-white"
-                : "text-gray-400 hover:text-white"
+              ? "bg-blue-500 text-white"
+              : "text-gray-400 hover:text-white"
               }`}
           >
             <Store className="h-5 w-5" />
@@ -219,13 +232,28 @@ export function AdminPanel({
               className="border-white/10 bg-white/5 pl-10 text-white placeholder:text-gray-500"
             />
           </div>
-          <Button
-            onClick={handleAddNew}
-            className="bg-gradient-to-r from-emerald-500 to-blue-600 text-white hover:from-emerald-600 hover:to-blue-700"
-          >
-            <Plus className="mr-2 h-4 w-4" />
-            Add New Account
-          </Button>
+          <div className="flex gap-3">
+            <Button
+              onClick={async () => {
+                if (confirm("This will add sample data to your database. Continue?")) {
+                  const success = await seedDatabase();
+                  alert(success ? "Database seeded successfully!" : "Failed to seed database.");
+                }
+              }}
+              variant="outline"
+              className="border-emerald-500/20 text-emerald-400 hover:bg-emerald-500/10 hover:text-emerald-300"
+            >
+              <Database className="mr-2 h-4 w-4" />
+              Seed Database
+            </Button>
+            <Button
+              onClick={handleAddNew}
+              className="bg-gradient-to-r from-emerald-500 to-blue-600 text-white hover:from-emerald-600 hover:to-blue-700"
+            >
+              <Plus className="mr-2 h-4 w-4" />
+              Add New Account
+            </Button>
+          </div>
         </div>
 
         {/* Accounts Table */}
